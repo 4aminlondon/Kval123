@@ -1,0 +1,535 @@
+## 1. Системные обновления и установка базовых пакетов
+
+```bash
+sudo apt update
+sudo apt upgrade -y
+sudo apt install -y curl wget git vim net-tools htop build-essential python3 python3-pip python3-venv default-jdk
+sudo apt install -y software-properties-common apt-transport-https ca-certificates gnupg lsb-release
+sudo apt install -y nano tmux
+```
+
+## 2. Настройка ядра и системных параметров
+
+```bash
+sudo sysctl -w fs.file-max=2097152
+sudo sysctl -w net.core.rmem_max=134217728
+sudo sysctl -w net.core.wmem_max=134217728
+sudo sysctl -w net.ipv4.tcp_tw_reuse=1
+sudo sysctl -w net.ipv4.tcp_fin_timeout=30
+sudo sysctl -w vm.swappiness=10
+sudo sysctl -p
+# Добавить строки в /etc/sysctl.conf для сохранения
+```
+
+## 3. Настройка SSH
+
+```bash
+sudo apt install openssh-server -y
+sudo systemctl enable ssh
+sudo systemctl start ssh
+sudo systemctl status ssh
+sudo nano /etc/ssh/sshd_config
+# В конфиге: MaxAuthTries 3, PermitRootLogin no, PasswordAuthentication yes
+sudo systemctl restart ssh
+```
+
+## 4. Межсетевой экран (UFW) и защита от брутфорса
+
+```bash
+sudo apt install ufw -y
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw allow ssh
+sudo ufw allow 8080
+sudo ufw allow 3000
+sudo ufw allow 5005
+sudo ufw enable
+sudo ufw status
+sudo apt install fail2ban -y
+sudo systemctl enable fail2ban
+sudo systemctl start fail2ban
+```
+
+## 5. Виртуальный принтер (CUPS)
+
+```bash
+sudo apt install cups cups-pdf -y
+sudo systemctl enable cups
+sudo systemctl start cups
+```
+
+## 6. Резервное копирование и точки восстановления
+
+```bash
+sudo tar -czpf /home/username/backup_system_$(date +%F).tar.gz --exclude=/proc --exclude=/sys --exclude=/dev --exclude=/tmp --exclude=/run --exclude=/mnt --exclude=/media --exclude=/lost+found /
+sudo apt install timeshift -y
+sudo timeshift --create --comments "Описание точки"
+```
+
+## 7. Управление пользователями и группами
+
+```bash
+sudo groupadd developers
+sudo groupadd managers
+sudo useradd -m -G developers -s /bin/bash alice
+sudo useradd -m -G managers -s /bin/bash bob
+sudo passwd alice
+sudo mkdir /opt/projects
+sudo chown :developers /opt/projects
+sudo chmod 770 /opt/projects
+```
+
+## 8. Установка Docker и Docker Compose
+
+```bash
+sudo apt install docker.io -y
+sudo systemctl enable docker
+sudo systemctl start docker
+sudo usermod -aG docker $USER
+docker run hello-world
+sudo apt install docker-compose -y
+docker-compose --version
+```
+
+## 9. Установка баз данных
+
+### PostgreSQL
+```bash
+sudo apt install postgresql postgresql-contrib -y
+sudo systemctl enable postgresql
+sudo systemctl start postgresql
+sudo -u postgres psql
+# внутри psql:
+CREATE DATABASE dbname;
+CREATE USER user WITH PASSWORD 'pass';
+GRANT ALL PRIVILEGES ON DATABASE dbname TO user;
+\q
+sudo systemctl restart postgresql
+```
+
+### MySQL
+```bash
+sudo apt install mysql-server -y
+sudo systemctl enable mysql
+sudo systemctl start mysql
+sudo mysql_secure_installation
+```
+
+### TimescaleDB
+```bash
+sudo apt install timescaledb-2-postgresql-14 -y
+sudo timescaledb-tune --conf-path /etc/postgresql/14/main/postgresql.conf
+sudo systemctl restart postgresql
+```
+
+### MongoDB
+```bash
+sudo apt install gnupg curl -y
+curl -fsSL https://pgp.mongodb.com/server-7.0.asc | sudo gpg -o /usr/share/keyrings/mongodb-server-7.0.gpg --dearmor
+echo "deb [ arch=amd64,arm64 signed-by=/usr/share/keyrings/mongodb-server-7.0.gpg ] https://repo.mongodb.org/apt/ubuntu jammy/mongodb-org/7.0 multiverse" | sudo tee /etc/apt/sources.list.d/mongodb-org-7.0.list
+sudo apt update
+sudo apt install mongodb-org -y
+sudo systemctl enable mongod
+sudo systemctl start mongod
+```
+
+### SQLite
+```bash
+sudo apt install sqlite3 -y
+```
+
+## 10. Установка систем мониторинга
+
+### Prometheus + Node Exporter
+```bash
+sudo apt install prometheus prometheus-node-exporter -y
+sudo systemctl enable prometheus
+sudo systemctl enable prometheus-node-exporter
+sudo systemctl start prometheus
+sudo systemctl start prometheus-node-exporter
+```
+
+### Grafana
+```bash
+sudo apt install software-properties-common -y
+sudo add-apt-repository "deb https://packages.grafana.com/oss/deb stable main"
+wget -q -O - https://packages.grafana.com/gpg.key | sudo apt-key add -
+sudo apt update
+sudo apt install grafana -y
+sudo systemctl enable grafana-server
+sudo systemctl start grafana-server
+```
+
+### Netdata
+```bash
+bash <(curl -Ss https://my-netdata.io/kickstart.sh)
+```
+
+## 11. CI/CD – Jenkins
+
+```bash
+sudo wget -O /usr/share/keyrings/jenkins-keyring.asc https://pkg.jenkins.io/debian-stable/jenkins.io-2023.key
+echo "deb [signed-by=/usr/share/keyrings/jenkins-keyring.asc] https://pkg.jenkins.io/debian-stable binary/" | sudo tee /etc/apt/sources.list.d/jenkins.list > /dev/null
+sudo apt update
+sudo apt install jenkins -y
+sudo systemctl enable jenkins
+sudo systemctl start jenkins
+sudo systemctl status jenkins
+sudo cat /var/lib/jenkins/secrets/initialAdminPassword
+```
+
+## 12. Установка Git LFS
+
+```bash
+sudo apt install git-lfs -y
+git lfs install
+git lfs track "*.blend"
+git lfs track "*.png"
+git lfs track "*.glb"
+git add .gitattributes
+```
+
+## 13. Установка Node.js, npm, глобальных пакетов
+
+```bash
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+sudo apt install nodejs -y
+node -v
+npm -v
+sudo npm install -g yarn
+sudo npm install -g create-react-app @vue/cli @angular/cli vite
+sudo npm install -g pm2
+sudo npm install -g nodemon
+```
+
+## 14. Установка сред разработки
+
+### Visual Studio Code
+```bash
+sudo snap install code --classic
+# или через репозиторий:
+wget -qO- https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor > packages.microsoft.gpg
+sudo install -o root -g root -m 644 packages.microsoft.gpg /etc/apt/trusted.gpg.d/
+sudo sh -c 'echo "deb [arch=amd64] https://packages.microsoft.com/repos/code stable main" > /etc/apt/sources.list.d/vscode.list'
+sudo apt update
+sudo apt install code -y
+```
+
+### IntelliJ IDEA
+```bash
+sudo snap install intellij-idea-community --classic
+# или ultimate
+```
+
+### Eclipse
+```bash
+sudo snap install eclipse --classic
+```
+
+### Android Studio
+```bash
+sudo snap install android-studio --classic
+# или скачать архив:
+wget https://redirector.gvt1.com/edgedl/android/studio/ide-zips/2023.3.1.18/android-studio-2023.3.1.18-linux.tar.gz
+sudo tar -xzf android-studio-*.tar.gz -C /opt
+/opt/android-studio/bin/studio.sh
+```
+
+### Unity Hub
+```bash
+# скачать .deb с сайта и установить:
+sudo dpkg -i UnityHubSetup.deb
+sudo apt install -f -y
+```
+
+## 15. Установка компиляторов и тулчейнов
+
+```bash
+sudo apt install gcc-arm-none-eabi binutils-arm-none-eabi -y
+sudo apt install cmake make -y
+sudo apt install openjdk-17-jdk maven -y
+```
+
+## 16. Python-библиотеки и фреймворки (через pip3)
+
+```bash
+pip3 install numpy pandas matplotlib seaborn scikit-learn jupyterlab
+pip3 install opencv-python opencv-contrib-python
+pip3 install tensorflow torch torchvision
+pip3 install dlib face-recognition
+pip3 install spacy nltk transformers
+python3 -m spacy download ru_core_news_sm
+pip3 install speechrecognition vosk pyaudio librosa pydub soundfile
+pip3 install simpy prophet statsmodels
+pip3 install opendssdirect.py
+pip3 install paho-mqtt
+pip3 install flask django fastapi uvicorn
+pip3 install pytest allure-pytest
+pip3 install locust
+pip3 install awsiotsdk
+pip3 install dvc mlflow
+pip3 install opendssdirect.py
+pip3 install geopandas folium shapely fiona pyproj
+pip3 install requests beautifulsoup4
+pip3 install selenium
+```
+
+## 17. Установка специфических библиотек и утилит
+
+### OpenCV, GStreamer, FFmpeg
+```bash
+sudo apt install gstreamer1.0-tools gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav -y
+sudo apt install ffmpeg -y
+```
+
+### CAN-utils
+```bash
+sudo apt install can-utils -y
+sudo modprobe vcan
+sudo ip link add dev vcan0 type vcan
+sudo ip link set up vcan0
+candump vcan0
+cansend vcan0 123#A1B2C3D4
+cangen vcan0 -g 100 -I 123 -L 8
+```
+
+### SavvyCAN
+```bash
+sudo snap install savvycan
+```
+
+### Mosquitto (MQTT)
+```bash
+sudo apt install mosquitto mosquitto-clients -y
+sudo systemctl enable mosquitto
+sudo systemctl start mosquitto
+sudo mosquitto_passwd -c /etc/mosquitto/passwd smarthome
+sudo nano /etc/mosquitto/mosquitto.conf
+# добавить: password_file /etc/mosquitto/passwd, allow_anonymous false
+sudo systemctl restart mosquitto
+```
+
+### Zigbee2MQTT
+```bash
+sudo apt install npm -y
+sudo npm install -g zigbee2mqtt
+# создать конфиг и запустить
+```
+
+### Home Assistant (через Docker)
+```bash
+mkdir homeassistant && cd homeassistant
+cat > docker-compose.yml <<EOF
+version: '3'
+services:
+  homeassistant:
+    image: homeassistant/home-assistant:stable
+    volumes:
+      - ./config:/config
+    ports:
+      - "8123:8123"
+    restart: unless-stopped
+EOF
+docker-compose up -d
+```
+
+### Odoo (через Docker)
+```bash
+cat > docker-compose.yml <<EOF
+version: '3'
+services:
+  db:
+    image: postgres:13
+    environment:
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD: odoo
+      POSTGRES_DB: postgres
+    volumes:
+      - odoo-db-data:/var/lib/postgresql/data
+  odoo:
+    image: odoo:16
+    ports:
+      - "8069:8069"
+    volumes:
+      - odoo-data:/var/lib/odoo
+    depends_on:
+      - db
+volumes:
+  odoo-db-data:
+  odoo-data:
+EOF
+docker-compose up -d
+```
+
+## 18. Установка эмуляторов и симуляторов
+
+### QEMU
+```bash
+sudo apt install qemu-system-arm -y
+qemu-system-arm -machine stm32 -kernel firmware.elf
+```
+
+### OpenOCD (отладчик)
+```bash
+sudo apt install openocd -y
+```
+
+### ST-Link tools
+```bash
+sudo apt install stlink-tools -y
+st-info --version
+```
+
+### Locust (нагрузочное тестирование)
+```bash
+pip3 install locust
+locust -f locustfile.py --host=http://localhost:8080
+# открыть http://localhost:8089
+```
+
+### OWASP ZAP
+```bash
+sudo snap install zaproxy --classic
+zaproxy
+```
+
+## 19. Установка инструментов для AR/VR
+
+### Unity Hub (см. выше) + AR Foundation, XR Plugin Management (устанавливаются внутри Unity)
+
+### Magic Leap SDK – скачать и распаковать, добавить в Unity через XR Plugin Management
+
+### Vuforia – через Unity Package Manager
+
+## 20. Установка инструментов для обработки аудио
+
+### Vosk (скачать модель)
+```bash
+wget https://alphacephei.com/vosk/models/vosk-model-ru-0.22.zip
+unzip vosk-model-ru-0.22.zip -d ~/models/
+```
+
+### Praat
+```bash
+sudo snap install praat
+```
+
+## 21. Установка промышленных протоколов
+
+### open62541 (OPC UA)
+```bash
+sudo apt install libopen62541-dev -y
+```
+
+### libdnp3 (DNP3)
+```bash
+git clone https://github.com/automatak/dnp3.git
+cd dnp3
+mkdir build && cd build
+cmake ..
+make -j2
+sudo make install
+```
+
+## 22. Установка графических редакторов и офисного ПО
+
+```bash
+sudo apt install gimp -y
+sudo apt install libreoffice -y
+sudo apt install p7zip-full -y
+sudo apt install hardinfo -y
+sudo apt install clamav clamav-daemon -y
+sudo freshclam
+```
+
+## 23. Генерация сертификатов и шифрование
+
+```bash
+openssl genrsa -out server.key 2048
+openssl req -new -key server.key -out server.csr
+openssl x509 -req -days 365 -in server.csr -signkey server.key -out server.crt
+openssl genrsa -out ca.key 2048
+openssl req -x509 -new -nodes -key ca.key -sha256 -days 365 -out ca.crt
+```
+
+## 24. Аудит и контроль целостности
+
+### auditd
+```bash
+sudo apt install auditd -y
+sudo auditctl -w /etc/passwd -p wa -k user_modify
+sudo auditctl -w /etc/shadow -p wa -k user_modify
+sudo auditctl -w /etc/sudoers -p wa -k sudo_modify
+sudo ausearch -k user_modify
+```
+
+### AIDE
+```bash
+sudo apt install aide -y
+sudo aideinit
+sudo mv /var/lib/aide/aide.db.new /var/lib/aide/aide.db
+sudo aide --check --report=/var/log/aide_report.txt
+# добавить в cron
+```
+
+## 25. Двухфакторная аутентификация (Google Authenticator PAM)
+
+```bash
+sudo apt install libpam-google-authenticator -y
+google-authenticator
+# Добавить в /etc/pam.d/sshd: auth required pam_google_authenticator.so
+# В /etc/ssh/sshd_config: ChallengeResponseAuthentication yes, AuthenticationMethods publickey,password,keyboard-interactive
+sudo systemctl restart ssh
+```
+
+## 26. Балансировка нагрузки (HAProxy)
+
+```bash
+sudo apt install haproxy -y
+sudo nano /etc/haproxy/haproxy.cfg
+sudo systemctl restart haproxy
+```
+
+## 27. Работа с виртуальными машинами (KVM)
+
+```bash
+sudo apt install qemu-kvm libvirt-daemon-system libvirt-clients bridge-utils virtinst virt-manager -y
+sudo usermod -aG libvirt $USER
+virsh list --all
+virt-install --name test-vm --ram 1024 --disk path=/var/lib/libvirt/images/test.qcow2,size=10 --vcpus 1 --os-type linux --os-variant ubuntu22.04 --network bridge=br0 --graphics none --console pty,target_type=serial --cdrom /path/to/ubuntu.iso
+```
+
+## 28. Прочие полезные команды
+
+```bash
+# Проверка сетевого соединения
+ping -c 4 google.com
+ip a
+
+# Установка драйверов NVIDIA (если GPU)
+sudo ubuntu-drivers autoinstall
+# или
+sudo apt install nvidia-driver-535
+
+# Настройка общей папки VirtualBox
+sudo mkdir /mnt/shared
+sudo mount -t vboxsf shared /mnt/shared
+echo "shared /mnt/shared vboxsf defaults 0 0" | sudo tee -a /etc/fstab
+
+# Запуск Jupyter Lab
+jupyter lab --ip=0.0.0.0 --port=8888
+
+# Резервное копирование БД PostgreSQL
+pg_dump -U user dbname > backup.sql
+# Восстановление
+psql -U user dbname < backup.sql
+
+# Остановка / запуск служб
+sudo systemctl stop jenkins
+sudo systemctl start jenkins
+sudo systemctl restart grafana-server
+
+# Просмотр логов
+sudo tail -f /var/log/syslog
+sudo journalctl -u docker -f
+```
